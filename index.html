@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ptengine Popup JS Configurator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f7f7f5; --surface: #fff; --border: #e4e4e0; --border-strong: #c8c8c2;
+  --text: #1a1a1a; --muted: #888880; --green: #3B6D11; --green-bg: #EAF3DE; --green-border: #C0DD97;
+  --danger: #dc2626; --danger-bg: #fef2f2; --r: 8px; --rl: 12px;
+}
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+/* Layout */
+.page { max-width: 860px; margin: 0 auto; padding: 32px 24px 200px; }
+.page-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+.page-sub { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+
+/* Section */
+.section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--rl); padding: 20px; margin-bottom: 14px; }
+.section-title { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+
+/* Fields */
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+.field input, .field textarea, .field select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r);
+  font-size: 13px; font-family: inherit; background: var(--bg); color: var(--text); transition: border-color 0.15s;
+}
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--border-strong); background: #fff; }
+.field .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+/* Fetch bar */
+.fetch-bar { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
+.fetch-bar .field { flex: 1; margin: 0; }
+.btn-fetch { padding: 8px 16px; background: var(--text); color: #fff; border: none; border-radius: var(--r); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background 0.15s; height: 38px; }
+.btn-fetch:hover { background: #333; }
+.fetch-status { font-size: 12px; padding: 8px 12px; border-radius: var(--r); display: none; }
+.fetch-status.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); display: block; }
+.fetch-status.err { background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5; display: block; }
+
+/* Quiz questions preview */
+.quiz-preview { background: var(--bg); border-radius: var(--r); padding: 12px 14px; font-size: 12px; }
+.quiz-q { margin-bottom: 8px; }
+.quiz-q:last-child { margin-bottom: 0; }
+.quiz-q-label { font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.quiz-q-options { color: var(--muted); padding-left: 12px; }
+
+/* Tags input */
+.tags-wrap { display: flex; flex-wrap: wrap; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); min-height: 36px; cursor: text; }
+.tags-wrap:focus-within { border-color: var(--border-strong); background: #fff; }
+.tag { display: inline-flex; align-items: center; gap: 3px; background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); border-radius: 99px; padding: 1px 8px; font-size: 11px; }
+.tag button { background: none; border: none; cursor: pointer; color: inherit; padding: 0; font-size: 13px; opacity: 0.6; }
+.tag button:hover { opacity: 1; }
+.tags-wrap input { border: none; background: transparent; outline: none; font-size: 12px; color: var(--text); min-width: 80px; flex: 1; padding: 1px 2px; }
+
+/* Product cards */
+.product-list { display: flex; flex-direction: column; gap: 10px; }
+.pcard { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.pcard-head { background: var(--bg); padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.pcard-head-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.pid-badge { font-size: 10px; color: var(--muted); background: var(--border); border-radius: 4px; padding: 1px 6px; font-family: monospace; }
+.pcard-body { padding: 14px; border-top: 1px solid var(--border); display: none; }
+.pcard-body.open { display: block; }
+.pcard-actions { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+/* Rule cards */
+.rule-list { display: flex; flex-direction: column; gap: 10px; }
+.rcard { border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
+.rcard-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.rcard-num { font-size: 11px; font-weight: 700; color: var(--muted); }
+.conditions-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.condition-row { display: grid; grid-template-columns: 180px 1fr 28px; gap: 6px; align-items: center; }
+.condition-row select, .condition-row input { font-size: 12px; padding: 6px 8px; }
+.btn-rm-cond { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0; line-height: 1; }
+.btn-rm-cond:hover { color: var(--danger); }
+.rcard-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: var(--r); font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: all 0.15s; white-space: nowrap; }
+.btn:hover { background: var(--bg); border-color: var(--border-strong); }
+.btn-danger { color: var(--danger); border-color: transparent; background: transparent; }
+.btn-danger:hover { background: var(--danger-bg); border-color: #fca5a5; }
+.btn-add { width: 100%; justify-content: center; margin-top: 8px; border-style: dashed; color: var(--muted); }
+.btn-add:hover { color: var(--text); }
+.chevron { width: 13px; height: 13px; transition: transform 0.2s; opacity: 0.4; }
+.chevron.open { transform: rotate(180deg); }
+
+/* Sticky output */
+.output-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; border-top: 2px solid #333; z-index: 100; }
+.output-bar-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; cursor: pointer; }
+.output-bar-head h2 { color: #e5e5e5; font-size: 13px; font-weight: 500; }
+.output-bar-actions { display: flex; gap: 8px; align-items: center; }
+.btn-copy { padding: 5px 14px; background: var(--green); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; }
+.btn-copy:hover { background: #2d5209; }
+.btn-copy.copied { background: #1a4009; }
+.output-bar-chevron { color: #aaa; font-size: 14px; margin-left: 8px; transition: transform 0.2s; display: inline-block; }
+.output-bar-chevron.open { transform: rotate(180deg); }
+.output-body { display: none; max-height: 380px; overflow-y: auto; padding: 16px 20px; }
+.output-body.open { display: block; }
+.output-body pre { color: #d4d4d4; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11.5px; line-height: 1.7; white-space: pre; }
+
+/* Scrollbar */
+.output-body::-webkit-scrollbar { width: 5px; }
+.output-body::-webkit-scrollbar-thumb { background: #3d3d3d; border-radius: 3px; }
+
+
+/* Checkbox dropdown */
+.ck-wrap { position: relative; }
+.ck-trigger { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); font-size: 12px; color: var(--text); cursor: pointer; user-select: none; gap: 6px; min-height: 34px; }
+.ck-trigger:hover { border-color: var(--border-strong); }
+.ck-trigger.open { border-color: var(--border-strong); background: #fff; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ck-trigger-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ck-trigger-text.placeholder { color: var(--muted); }
+.ck-arrow { font-size: 10px; color: var(--muted); flex-shrink: 0; transition: transform 0.15s; }
+.ck-trigger.open .ck-arrow { transform: rotate(180deg); }
+.ck-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid var(--border-strong); border-top: none; border-bottom-left-radius: var(--r); border-bottom-right-radius: var(--r); z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-height: 200px; overflow-y: auto; }
+.ck-dropdown.open { display: block; }
+.ck-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; font-size: 12px; transition: background 0.1s; }
+.ck-item:hover { background: var(--bg); }
+.ck-item input[type=checkbox] { width: 14px; height: 14px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; margin: 0; }
+.ck-item label { cursor: pointer; flex: 1; }
+.ck-dropdown::-webkit-scrollbar { width: 4px; }
+.ck-dropdown::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+
+@media (max-width: 600px) {
+  .page { padding: 20px 14px 180px; }
+  .row2, .row3 { grid-template-columns: 1fr; }
+  .condition-row { grid-template-columns: 1fr 1fr 28px; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <p class="page-title">Ptengine Popup JS Configurator</p>
+  <p class="page-sub">Fill in settings below. The generated JS updates in real time — expand the bar at the bottom to copy.</p>
+
+  <!-- 1. Asset & Popup -->
+  <div class="section">
+    <div class="section-title">1. Form & Popup</div>
+    <div class="fetch-bar">
+      <div class="field">
+        <label>Asset ID (Form ID)</label>
+        <input type="text" id="assetId" placeholder="e.g. cmpqlt8wf0001wzzl6ewfimqj" value="cmpqlt8wf0001wzzl6ewfimqj" oninput="onAssetIdChange()" />
+      </div>
+      <button class="btn-fetch" onclick="fetchQuiz()">Load quiz</button>
+    </div>
+    <div class="fetch-status" id="fetchStatus"></div>
+    <div id="quizPreview"></div>
+    <div class="row2" style="margin-top:12px;">
+      <div class="field">
+        <label>Shopify email variable</label>
+        <input type="text" id="shopifyEmail" value="window.shopifyEmail" oninput="generate()" />
+      </div>
+      <div class="field">
+        <label>Submit button text(s) — press Enter to add</label>
+        <div class="tags-wrap" id="submitTags"><input type="text" id="submitTagInput" placeholder="e.g. learn more" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Products -->
+  <div class="section">
+    <div class="section-title">2. Products <span id="pCount" style="font-weight:400;text-transform:none;letter-spacing:0;"></span></div>
+    <div class="product-list" id="productList"></div>
+    <button class="btn btn-add" onclick="addProduct()">+ Add product</button>
+  </div>
+
+  <!-- 3. Rules -->
+  <div class="section">
+    <div class="section-title">3. Matching rules <span id="rCount" style="font-weight:400;text-transform:none;letter-spacing:0;"></span></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Rules run top to bottom — first match wins. Each rule can have multiple conditions (AND logic). Leave a rule with no conditions to use as default fallback.</p>
+    <div class="rule-list" id="ruleList"></div>
+    <button class="btn btn-add" onclick="addRule()">+ Add rule</button>
+  </div>
+
+  <!-- 4. Completion page text -->
+  <div class="section">
+    <div class="section-title">4. Completion page text</div>
+    <div class="row2">
+      <div class="field"><label>Title</label><input type="text" id="compTitle" value="We found your best fit" oninput="generate()" /></div>
+      <div class="field"><label>Subtitle</label><input type="text" id="compSubtitle" value="Based on your answers, here's what we recommend" oninput="generate()" /></div>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky output -->
+<div class="output-bar">
+  <div class="output-bar-head" onclick="toggleOutput()">
+    <div style="display:flex;align-items:center;">
+      <h2>Generated JS</h2>
+      <span class="output-bar-chevron open" id="outChev">▲</span>
+    </div>
+    <div class="output-bar-actions" onclick="event.stopPropagation()">
+      <button class="btn-copy" id="copyBtn" onclick="copyCode()">Copy all</button>
+    </div>
+  </div>
+  <div class="output-body open" id="outputBody">
+    <pre id="codeOut"></pre>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+var quizQuestions = []; // [{index, label, options:[]}]
+var products = [];
+var rules = [];
+var submitTags = ['submit','learn more','done','送信','提交','weiter'];
+var pIdx = 0, rIdx = 0;
+
+// ── Boot ───────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', function() {
+  // submit tags
+  renderSubmitTags();
+  document.getElementById('submitTagInput').addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var v = this.value.trim();
+    if (v && submitTags.indexOf(v) === -1) { submitTags.push(v); renderSubmitTags(); generate(); }
+    this.value = '';
+  });
+
+  // default products
+  [
+    { id:'wide-flat-arch',    name:'Wide Fit Walker — Arch Support',  desc:'Extra-wide toe box with built-in orthotic footbed. Designed for flat or low arches that need all-day support.',image:'',url:'https://your-store.com/products/wide-fit-walker-arch',    cta:'Shop Wide Fit Walker' },
+    { id:'wide-cushion',      name:'Wide Fit Walker — Cushion',        desc:'Spacious wide last with deep cushioning. Perfect for wide feet needing relief during long hours.',              image:'',url:'https://your-store.com/products/wide-fit-walker-cushion',  cta:'Shop Wide Fit Walker' },
+    { id:'narrow-high',       name:'Arch Elite — Narrow',              desc:'Slim-fit construction with a contoured insole for high arches. Lightweight and stable.',                        image:'',url:'https://your-store.com/products/arch-elite-narrow',        cta:'Shop Arch Elite' },
+    { id:'standard-neutral',  name:'Everyday Step — Classic',          desc:'Our most versatile silhouette. Neutral arch support and balanced cushioning.',                                  image:'',url:'https://your-store.com/products/everyday-step-classic',    cta:'Shop Everyday Step' },
+    { id:'standard-stability',name:'Everyday Step — Stability',        desc:'Medium-width with reinforced heel counter. Built for walkers who want a secure, stable stride.',                image:'',url:'https://your-store.com/products/everyday-step-stability', cta:'Shop Everyday Step' },
+    { id:'sensitive-easy',    name:'CloudStep — Slip-On',              desc:'Seamless interior with zero pressure points. Easy slip-on entry for sensitive or reactive feet.',               image:'',url:'https://your-store.com/products/cloudstep-slip-on',       cta:'Shop CloudStep' },
+  ].forEach(addProduct);
+
+  // auto-load quiz
+  fetchQuiz();
+
+  // listen to all text inputs
+  document.addEventListener('input', function(e) {
+    if (e.target.matches('#compTitle,#compSubtitle,#shopifyEmail,#assetId')) generate();
+  });
+});
+
+// ── Fetch quiz ─────────────────────────────────────────────────
+function onAssetIdChange() { generate(); }
+
+function fetchQuiz() {
+  var id = document.getElementById('assetId').value.trim();
+  if (!id) return;
+  var status = document.getElementById('fetchStatus');
+  status.className = 'fetch-status';
+  status.textContent = 'Loading…';
+  status.style.display = 'block';
+
+  fetch('https://comp.ptengine.com/assets/' + id + '/latest/config.json')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var pages = (d.model && d.model.contentPages) || [];
+      quizQuestions = [];
+      var qNum = 1;
+      pages.forEach(function(page) {
+        (page.pageItems || []).forEach(function(item, idx) {
+          if (item.$concept === 'ChoiceQuestion') {
+            var choices = (item.textChoices || item.imageChoices || []).map(function(c) {
+              return c.value && typeof c.value === 'string' ? c.value : (c.name || '');
+            });
+            quizQuestions.push({ qNum: qNum, label: item.question || item.name, options: choices, id: item.$id });
+            qNum++;
+          }
+        });
+      });
+      renderQuizPreview();
+      renderRules();
+      status.className = 'fetch-status ok';
+      status.textContent = '✓ Loaded ' + quizQuestions.length + ' questions';
+      generate();
+    })
+    .catch(function(e) {
+      status.className = 'fetch-status err';
+      status.textContent = '✗ Failed to load: ' + e.message;
+      quizQuestions = [];
+      renderQuizPreview();
+    });
+}
+
+function renderQuizPreview() {
+  var el = document.getElementById('quizPreview');
+  if (!quizQuestions.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="quiz-preview">' +
+    quizQuestions.map(function(q) {
+      return '<div class="quiz-q"><div class="quiz-q-label">Q' + q.qNum + ': ' + q.label + '</div>' +
+             '<div class="quiz-q-options">' + q.options.join('  ·  ') + '</div></div>';
+    }).join('') + '</div>';
+}
+
+// ── Submit tags ────────────────────────────────────────────────
+function renderSubmitTags() {
+  var wrap = document.getElementById('submitTags');
+  var inp  = document.getElementById('submitTagInput');
+  wrap.querySelectorAll('.tag').forEach(function(el) { el.remove(); });
+  submitTags.forEach(function(t, i) {
+    var chip = document.createElement('span');
+    chip.className = 'tag';
+    chip.innerHTML = t + '<button onclick="removeTag(' + i + ')">×</button>';
+    wrap.insertBefore(chip, inp);
+  });
+}
+function removeTag(i) { submitTags.splice(i, 1); renderSubmitTags(); generate(); }
+
+// ── Products ───────────────────────────────────────────────────
+function addProduct(d) {
+  d = d || {};
+  var i = pIdx++;
+  products.push({ _i:i, id:d.id||'product-'+i, name:d.name||'', desc:d.desc||'', image:d.image||'', url:d.url||'', cta:d.cta||'Shop Now' });
+  renderProducts();
+  generate();
+}
+function renderProducts() {
+  var list = document.getElementById('productList');
+  list.innerHTML = '';
+  products.forEach(function(p, i) {
+    var div = document.createElement('div');
+    div.className = 'pcard';
+    div.innerHTML =
+      '<div class="pcard-head" onclick="toggleP(' + i + ')">' +
+        '<div class="pcard-head-left">' +
+          '<span id="pn' + i + '">' + (p.name||'Untitled') + '</span>' +
+          '<span class="pid-badge" id="pi' + i + '">' + p.id + '</span>' +
+        '</div>' +
+        '<svg class="chevron" id="pc' + i + '" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</div>' +
+      '<div class="pcard-body" id="pb' + i + '">' +
+        '<div class="row2"><div class="field"><label>Product ID</label><input value="' + esc(p.id) + '" oninput="upP(' + i + ',\'id\',this.value)" /></div>' +
+        '<div class="field"><label>Name</label><input value="' + esc(p.name) + '" oninput="upP(' + i + ',\'name\',this.value)" /></div></div>' +
+        '<div class="field"><label>Description</label><textarea oninput="upP(' + i + ',\'desc\',this.value)">' + esc(p.desc) + '</textarea></div>' +
+        '<div class="field"><label>Image URL</label><input value="' + esc(p.image) + '" placeholder="https://..." oninput="upP(' + i + ',\'image\',this.value)" /></div>' +
+        '<div class="row2"><div class="field"><label>Product page URL</label><input value="' + esc(p.url) + '" placeholder="https://..." oninput="upP(' + i + ',\'url\',this.value)" /></div>' +
+        '<div class="field"><label>CTA button text</label><input value="' + esc(p.cta) + '" oninput="upP(' + i + ',\'cta\',this.value)" /></div></div>' +
+        '<div class="pcard-actions">' +
+          '<button class="btn btn-danger" onclick="rmP(' + i + ')">Remove</button>' +
+          (i > 0 ? '<button class="btn" onclick="mvP(' + i + ',-1)">↑</button>' : '') +
+          (i < products.length-1 ? '<button class="btn" onclick="mvP(' + i + ',1)">↓</button>' : '') +
+        '</div>' +
+      '</div>';
+    list.appendChild(div);
+  });
+  document.getElementById('pCount').textContent = products.length + ' products';
+}
+function toggleP(i) { var b=document.getElementById('pb'+i),c=document.getElementById('pc'+i); b.classList.toggle('open'); c.classList.toggle('open'); }
+function upP(i,k,v) { products[i][k]=v; if(k==='name')document.getElementById('pn'+i).textContent=v||'Untitled'; if(k==='id')document.getElementById('pi'+i).textContent=v; generate(); }
+function rmP(i) { products.splice(i,1); renderProducts(); generate(); }
+function mvP(i,d) { var j=i+d; if(j<0||j>=products.length)return; var t=products[i];products[i]=products[j];products[j]=t; renderProducts(); generate(); }
+
+// ── Rules ──────────────────────────────────────────────────────
+// Each rule: { conditions: [{qNum, values:[]}], product, reason }
+function addRule(d) {
+  d = d || {};
+  rules.push({ _i: rIdx++, conditions: d.conditions || [], product: d.product || (products[0]&&products[0].id) || '', reason: d.reason || '' });
+  renderRules();
+  generate();
+}
+function renderRules() {
+  var list = document.getElementById('ruleList');
+  list.innerHTML = '';
+  var pIds = products.map(function(p) { return p.id; });
+  rules.forEach(function(r, ri) {
+    var div = document.createElement('div');
+    div.className = 'rcard';
+    var condHtml = (r.conditions || []).map(function(c, ci) {
+      // Q selector
+      var qOpts = '<option value="">— any question —</option>' +
+        quizQuestions.map(function(q) {
+          return '<option value="' + q.qNum + '"' + (c.qNum == q.qNum ? ' selected' : '') + '>Q' + q.qNum + ': ' + q.label + '</option>';
+        }).join('');
+      // Values selector — multi-select or text input
+      var q = quizQuestions.find(function(q) { return q.qNum == c.qNum; });
+      var valHtml;
+      if (q && q.options.length) {
+        var optHtml = q.options.map(function(o) {
+          var sel = (c.values||[]).indexOf(o) !== -1 ? ' selected' : '';
+          return '<option value="' + esc(o) + '"' + sel + '>' + esc(o) + '</option>';
+        }).join('');
+        var selectedVals = c.values || [];
+        var dropId = 'ckd_' + ri + '_' + ci;
+        var trigId = 'ckt_' + ri + '_' + ci;
+        var checkItems = q.options.map(function(o, oi) {
+          var chkId = 'chk_' + ri + '_' + ci + '_' + oi;
+          var checked = selectedVals.indexOf(o) !== -1 ? ' checked' : '';
+          return '<div class="ck-item"><input type="checkbox" id="' + chkId + '" value="' + esc(o) + '"' + checked + ' onchange="upCondValsChk(' + ri + ',' + ci + ',\'' + dropId + '\')"><label for="' + chkId + '">' + esc(o) + '</label></div>';
+        }).join('');
+        var trigText = selectedVals.length ? selectedVals.join(', ') : 'Select options…';
+        var trigClass = selectedVals.length ? '' : ' placeholder';
+        valHtml = '<div class="ck-wrap">' +
+          '<div class="ck-trigger" id="' + trigId + '" onclick="toggleCkDrop(\'' + dropId + '\',\'' + trigId + '\')">' +
+            '<span class="ck-trigger-text' + trigClass + '" id="cktxt_' + ri + '_' + ci + '">' + esc(trigText) + '</span>' +
+            '<span class="ck-arrow">▼</span>' +
+          '</div>' +
+          '<div class="ck-dropdown" id="' + dropId + '">' + checkItems + '</div>' +
+        '</div>';
+      } else {
+        valHtml = '<input style="font-size:12px;" placeholder="value1, value2, …" value="' + esc((c.values||[]).join(', ')) + '" oninput="upCondValsText(' + ri + ',' + ci + ',this.value)" />';
+      }
+      return '<div class="condition-row">' +
+        '<select onchange="upCondQ(' + ri + ',' + ci + ',this.value)">' + qOpts + '</select>' +
+        '<div>' + valHtml + '</div>' +
+        '<button class="btn-rm-cond" onclick="rmCond(' + ri + ',' + ci + ')">×</button>' +
+      '</div>';
+    }).join('');
+
+    var pOpts = pIds.map(function(id) {
+      return '<option value="' + esc(id) + '"' + (r.product===id?' selected':'') + '>' + esc(id) + '</option>';
+    }).join('');
+
+    div.innerHTML =
+      '<div class="rcard-top">' +
+        '<span class="rcard-num">Rule ' + (ri+1) + (ri===rules.length-1 ? ' (default fallback)' : '') + '</span>' +
+        '<div style="display:flex;gap:5px;">' +
+          (ri>0?'<button class="btn" style="padding:3px 8px;" onclick="mvR('+ri+',-1)">↑</button>':'') +
+          (ri<rules.length-1?'<button class="btn" style="padding:3px 8px;" onclick="mvR('+ri+',1)">↓</button>':'') +
+          '<button class="btn btn-danger" style="padding:3px 8px;" onclick="rmR('+ri+')">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="conditions-list" id="clist'+ri+'">' + condHtml + '</div>' +
+      '<button class="btn btn-add" style="margin-bottom:12px;" onclick="addCond('+ri+')">+ Add condition</button>' +
+      '<div class="rcard-bottom">' +
+        '<div class="field" style="margin:0"><label>→ Product to recommend</label><select onchange="upR('+ri+',\'product\',this.value)">' + pOpts + '</select></div>' +
+        '<div class="field" style="margin:0"><label>Reason tag shown to user</label><input value="' + esc(r.reason) + '" placeholder="Wide fit · arch support" oninput="upR('+ri+',\'reason\',this.value)" /></div>' +
+      '</div>';
+    list.appendChild(div);
+  });
+  document.getElementById('rCount').textContent = rules.length + ' rules';
+}
+function addCond(ri) { rules[ri].conditions.push({ qNum: quizQuestions[0]&&quizQuestions[0].qNum||1, values:[] }); renderRules(); generate(); }
+function rmCond(ri,ci) { rules[ri].conditions.splice(ci,1); renderRules(); generate(); }
+function upCondQ(ri,ci,v) {
+  rules[ri].conditions[ci].qNum = parseInt(v)||v;
+  rules[ri].conditions[ci].values = [];
+  renderRules(); generate();
+}
+function upCondVals(ri,ci,sel) {
+  rules[ri].conditions[ci].values = Array.from(sel.selectedOptions).map(function(o){return o.value;});
+  generate();
+}
+function upCondValsText(ri,ci,v) {
+  rules[ri].conditions[ci].values = v.split(',').map(function(s){return s.trim();}).filter(Boolean);
+  generate();
+}
+function upR(ri,k,v) { rules[ri][k]=v; if(k!=='reason')renderRules(); generate(); }
+function rmR(ri) { rules.splice(ri,1); renderRules(); generate(); }
+function mvR(ri,d) { var j=ri+d; if(j<0||j>=rules.length)return; var t=rules[ri];rules[ri]=rules[j];rules[j]=t; renderRules(); generate(); }
+
+// ── Code generation ────────────────────────────────────────────
+function generate() {
+  var assetId   = document.getElementById('assetId').value.trim() || 'YOUR_ASSET_ID';
+  var shopEmail = document.getElementById('shopifyEmail').value.trim() || 'window.shopifyEmail';
+  var title     = document.getElementById('compTitle').value.trim();
+  var subtitle  = document.getElementById('compSubtitle').value.trim();
+  var submitArr = JSON.stringify(submitTags);
+
+  // Build products block
+  var prodBlock = products.map(function(p) {
+    return '    ' + JSON.stringify(p.id) + ': {\n' +
+      '      name: ' + JSON.stringify(p.name) + ',\n' +
+      '      description: ' + JSON.stringify(p.desc) + ',\n' +
+      '      image: ' + JSON.stringify(p.image) + ',\n' +
+      '      url: ' + JSON.stringify(p.url) + ',\n' +
+      '      cta: ' + JSON.stringify(p.cta) + '\n' +
+      '    }';
+  }).join(',\n');
+
+  // Build rules block — conditions reference qNum
+  var rulesBlock = rules.map(function(r) {
+    var matchParts = (r.conditions || []).filter(function(c) {
+      return c.qNum && c.values && c.values.length;
+    }).map(function(c) {
+      return 'q' + c.qNum + ': ' + JSON.stringify(c.values);
+    });
+    var matchStr = matchParts.length ? '{ ' + matchParts.join(', ') + ' }' : '{}';
+    return '    { match: ' + matchStr + ', product: ' + JSON.stringify(r.product) + ', reason: ' + JSON.stringify(r.reason) + ' }';
+  }).join(',\n');
+
+  // Build qNumMap: maps question index (1-based) to answer-reading logic
+  // We output an array of question IDs from the fetched quiz so runtime can resolve qNum -> answers
+  var qMapComment = quizQuestions.length
+    ? '  // Questions: ' + quizQuestions.map(function(q){ return 'Q'+q.qNum+'='+q.label.substring(0,30); }).join(' | ')
+    : '  // Load quiz to see question map';
+
+  var defaultProduct = rules.length ? (rules[rules.length-1].product || 'standard-neutral') : 'standard-neutral';
+
+  var code =
+`const assetBundle = '@hayadev/supa-form';
+const assetHtmlTag = 'pt-form';
+const assetId = ${JSON.stringify(assetId)};
+const assetConfig = \`https://comp.ptengine.com/assets/\${assetId}/latest/config.json\`;
+
+const engageId = _pt_popup_info.engage_id;
+const engageElementId = \`engage_\${_pt_popup_info.popup_id}\`;
+const email = ${shopEmail.startsWith('window.') ? shopEmail : 'window.' + shopEmail} || '';
+let uid = (window.ptengine && window.ptengine.__ptePeid) || Date.now() + '';
+
+const loadingEl = ptKit.querySelector(\`#\${engageElementId} [data-menu-action="insert.popup"]\`);
+addLoading(loadingEl);
+
+function addLoading(wrap, className = 'pt-popup-loading', styleId = 'pt-popup-loading-style') {
+  if (!wrap || wrap.querySelector('.' + className)) return;
+  const loadingHTML = \`<div class="\${className}"><svg viewbox="25 25 50 50" class="circular"><circle cx="50" cy="50" r="20" fill="none" class="path"></circle></svg></div>\`;
+  const loadingStyle = \`.\${className}{position:fixed;left:0;right:0;top:50%;margin-top:-21px;display:flex;justify-content:center;z-index:111}.\${className} .circular{width:42px;height:42px;animation:pt-rotate 2s linear infinite}.\${className} .path{animation:pt-dash 1.5s ease-in-out infinite;stroke-dasharray:90,150;stroke-width:2;stroke:#cec7d0;stroke-linecap:round}@keyframes pt-rotate{100%{transform:rotate(360deg)}}@keyframes pt-dash{0%{stroke-dasharray:1,200;stroke-dashoffset:0}50%{stroke-dasharray:90,150;stroke-dashoffset:-40px}100%{stroke-dasharray:90,150;stroke-dashoffset:-120px}}\`;
+  const loading = document.createElement('div');
+  loading.innerHTML = loadingHTML;
+  wrap.appendChild(loading.firstChild);
+  if (ptKit.querySelector('#' + styleId)) return;
+  const styleEle = document.createElement('style');
+  styleEle.setAttribute('id', styleId);
+  styleEle.innerHTML = loadingStyle;
+  wrap.appendChild(styleEle);
+}
+
+function removeLoading(wrap, className = 'pt-popup-loading') {
+  const loading = wrap.querySelector('.' + className);
+  if (loading) loading.remove();
+}
+
+async function onSdkLoad(appVersion) {
+  return new Promise((resolve) => {
+    var script = document.createElement('script');
+    script.src = \`https://compnpmcache.ptengine.com/\${assetBundle}@\${appVersion}/dist/index.js\`;
+    script.type = 'module';
+    script.onload = () => resolve();
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchConfig() {
+  const response = await fetch(assetConfig);
+  return response.json();
+}
+
+function assetEventHandler(assetHtmlElement) {
+  assetHtmlElement.addEventListener('form-answer', (e) => submitData(e.detail));
+  assetHtmlElement.addEventListener('save-user-tag', (e) => saveUserTag(e.detail));
+
+  function submitData(data) {
+    try { submitForm(data); } catch (ex) { console.log(ex); }
+    submit2BI(data);
+  }
+  function saveUserTag(data) { submit2Identify(data); }
+
+  function submit2BI(data) {
+    let formId = assetId;
+    const url = 'https://ecagent.ptengine.com/api/form';
+    if (query('preview_ptx_token')) formId = \`preview-\${formId}\`;
+    const body = { timestamp: new Date().getTime(), formId, email, uid, data };
+    const ptSid = window.ptengine?.__sid;
+    if (ptSid) {
+      const ptCookie = document.cookie.split(';').find((c) => c.trim().startsWith(\`pt_\${ptSid}\`));
+      if (ptCookie) {
+        const params = new URLSearchParams(decodeURIComponent(ptCookie));
+        const sessionId = params.get('sessionId');
+        if (sessionId) body.data['pt_session_id'] = sessionId;
+      }
+    }
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+
+  function submit2Identify(data) {
+    if (!data) return;
+    try {
+      if (!query('preview_ptx_token')) ptengine.identify('', { ...data });
+      else console.log('identify:', data);
+    } catch (e) { console.log(e); }
+  }
+
+  function generateFieldInfo(optionName, value) {
+    var fieldID = 'single-text_' + encodeURIComponent(optionName);
+    var dataType = Array.isArray(value) ? 'array' : 'string';
+    return {
+      fieldIDList: { fieldID, fieldName: optionName, fieldValue: value, fieldType: dataType === 'array' ? 'list' : 'single-text' },
+      formContent: { fieldID, fieldName: optionName, fieldValue: value, connectProperty: optionName, alowDuplicate: true, allowConnect: false, error: false }
+    };
+  }
+
+  function submitForm(data) {
+    if (!data) return;
+    const currEngage = window.ptEngage && window.ptEngage[engageId];
+    if (!currEngage || !currEngage.current) return;
+    const fields = [], values = [];
+    if (email) { const ef = generateFieldInfo('email', email); fields.push(ef.fieldIDList); values.push(ef.formContent); }
+    for (const key in data) { const f = generateFieldInfo(key, data[key]); fields.push(f.fieldIDList); values.push(f.formContent); }
+    if (currEngage.current) {
+      currEngage.current.variant = { fieldIDList: JSON.stringify(fields), formContent: JSON.stringify(values) };
+      if (!query('preview_ptx_token')) {
+        currEngage.submitCallback({ send: currEngage.context.send, setting: { sid: localStorage.getItem('PTX_SID') } }, currEngage.current);
+      } else { console.log('Data submit (Preview):', data, 'email', email); }
+    }
+  }
+
+  function query(name) {
+    var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)', 'i');
+    var r = window.location.search.substring(1).match(reg);
+    return r ? decodeURIComponent(r[2]) : null;
+  }
+}
+
+fetchConfig().then((config) => {
+  const appVersion = config.appVersion;
+  onSdkLoad(appVersion);
+
+  const el = ptKit.querySelector(\`#\${engageElementId} [data-menu-action="insert.popup"]\`);
+  const div = document.createElement('div');
+  div.className = 'ptx-engage-popup-form-wrapper';
+  el.appendChild(div);
+  div.style = 'max-height: 100%; overflow-y: auto; border-radius: inherit;';
+
+  const assetHtmlElement = document.createElement(assetHtmlTag);
+  assetHtmlElement.setAttribute('config', JSON.stringify(config));
+  div.appendChild(assetHtmlElement);
+  assetEventHandler(assetHtmlElement);
+  removeLoading(loadingEl);
+
+  // Most reliable trigger: fires directly when form is submitted
+  assetHtmlElement.addEventListener('form-answer', function() {
+    setTimeout(function() { _ptStartPolling(); }, 0);
+  });
+
+  // ============================================================
+  //  RECOMMENDATION CONFIG — edit this section only
+  // ============================================================
+  const RECOMMEND_CONFIG = {
+    submitButtonText: ${submitArr},
+    products: {
+${prodBlock}
+    },
+    rules: [
+${rulesBlock}
+    ],
+    text: {
+      title: ${JSON.stringify(title)},
+      subtitle: ${JSON.stringify(subtitle)}
+    }
+  };
+  // ============================================================
+
+  // Reads answers by question number (Q1, Q2, Q3...)
+  // Each question's answers are stored as: { q1: [...], q2: [...], ... }
+  function _ptReadAnswersByQ() {
+    var byQ = {};
+    // Build a map from question name ($id) -> qNum using the form config
+    var qMap = {};
+    var qNum = 1;
+    var pages = (config.model && config.model.contentPages) || [];
+    pages.forEach(function(page) {
+      (page.pageItems || []).forEach(function(item) {
+        if (item.$concept === 'ChoiceQuestion') {
+          qMap[item.$id] = qNum++;
+        }
+      });
+    });
+
+    // Collect checked inputs from DOM (including shadow DOM)
+    function collectFromRoot(root) {
+      root.querySelectorAll('.pt-choice-answer-input:checked').forEach(function(input) {
+        var label = root.querySelector('label[for="' + input.id + '"]');
+        if (!label) return;
+        var val = label.textContent.trim();
+        var qId = input.name;
+        var n = qMap[qId];
+        if (n) {
+          var key = 'q' + n;
+          if (!byQ[key]) byQ[key] = [];
+          if (byQ[key].indexOf(val) === -1) byQ[key].push(val);
+        }
+      });
+      root.querySelectorAll('*').forEach(function(el) {
+        if (el.shadowRoot) collectFromRoot(el.shadowRoot);
+      });
+    }
+    collectFromRoot(document);
+
+    // Fallback: localStorage
+    if (!Object.keys(byQ).length) {
+      try {
+        var saved = JSON.parse(localStorage.getItem('pt_quiz_answers_byq') || '{}');
+        if (Object.keys(saved).length) return saved;
+      } catch(e) {}
+    }
+    return byQ;
+  }
+
+  function _ptMatchProduct(byQ) {
+    for (var i = 0; i < RECOMMEND_CONFIG.rules.length; i++) {
+      var rule = RECOMMEND_CONFIG.rules[i];
+      var ok = true;
+      var matchKeys = Object.keys(rule.match);
+      for (var k = 0; k < matchKeys.length; k++) {
+        var key = matchKeys[k]; // e.g. "q1"
+        var allowed = rule.match[key]; // e.g. ["Wide Foot", "Standard Foot"]
+        var userAnswers = byQ[key] || [];
+        // At least one user answer must be in the allowed list
+        var found = allowed.some(function(v) { return userAnswers.indexOf(v) !== -1; });
+        if (!found) { ok = false; break; }
+      }
+      if (ok) return { product: RECOMMEND_CONFIG.products[rule.product], reason: rule.reason };
+    }
+    return { product: RECOMMEND_CONFIG.products[${JSON.stringify(defaultProduct)}], reason: 'Our recommendation for you' };
+  }
+
+  function _ptFindInShadow(root, selector) {
+    var f = root.querySelector(selector);
+    if (f) return f;
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].shadowRoot) { var r = _ptFindInShadow(all[i].shadowRoot, selector); if (r) return r; }
+    }
+    return null;
+  }
+
+  function _ptInjectCard() {
+    if (_ptFindInShadow(document, '#pt-recommend-root')) return;
+    var completePage = _ptFindInShadow(document, 'pt-form-complete-page');
+    if (!completePage) { console.log('[PT Recommend] complete page not found'); return; }
+    var target = completePage.querySelector('div') || completePage;
+
+    var byQ = _ptReadAnswersByQ();
+    var res = _ptMatchProduct(byQ);
+    var p   = res.product;
+    console.log('[PT Recommend] byQ:', byQ, '→', p && p.name);
+
+    // Save to localStorage for fallback
+    localStorage.setItem('pt_quiz_answers_byq', JSON.stringify(byQ));
+
+    var allAnswers = Object.values(byQ).reduce(function(a,b){return a.concat(b);},[]);
+    var tags = allAnswers.slice(0,3).map(function(t) {
+      return '<span style="display:inline-block;font-size:11px;padding:3px 10px;border-radius:99px;background:#EAF3DE;color:#3B6D11;border:0.5px solid #C0DD97;margin:2px 3px;">' + t + '</span>';
+    }).join('');
+
+    var imgHtml = p.image
+      ? '<img src="' + p.image + '" alt="' + p.name + '" style="width:80px;height:80px;object-fit:cover;border-radius:8px;flex-shrink:0;">'
+      : '<div style="width:80px;height:80px;border-radius:8px;background:#f3f3f1;display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;">👟</div>';
+
+    var card = document.createElement('div');
+    card.id = 'pt-recommend-root';
+    card.style.cssText = 'padding:20px 16px 8px;font-family:sans-serif;';
+    card.innerHTML =
+      '<div style="border-top:1px solid #eee;padding-top:20px;">'
+      + '<div style="text-align:center;margin-bottom:14px;">'
+        + '<div style="width:36px;height:36px;border-radius:50%;background:#EAF3DE;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">'
+          + '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+        + '<p style="font-size:15px;font-weight:500;margin:0 0 4px;color:#1a1a1a;">' + RECOMMEND_CONFIG.text.title + '</p>'
+        + '<p style="font-size:12px;color:#888;margin:0 0 12px;">' + RECOMMEND_CONFIG.text.subtitle + '</p>'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:center;">' + tags + '</div>'
+      + '</div>'
+      + '<div style="height:1px;background:#eee;margin:0 0 16px;"></div>'
+      + '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;">'
+        + imgHtml
+        + '<div>'
+          + '<p style="font-size:14px;font-weight:500;margin:0 0 5px;color:#1a1a1a;">' + p.name + '</p>'
+          + '<p style="font-size:12px;color:#555;margin:0 0 8px;line-height:1.6;">' + p.description + '</p>'
+          + '<span style="font-size:11px;color:#3B6D11;background:#EAF3DE;border-radius:4px;padding:3px 8px;">' + res.reason + '</span>'
+        + '</div>'
+      + '</div>'
+      + '<a href="' + p.url + '" target="_blank" rel="noopener" style="display:block;background:#1a1a1a;color:#fff;text-align:center;padding:12px;border-radius:8px;font-size:13px;font-weight:500;text-decoration:none;letter-spacing:0.02em;">'
+        + p.cta + ' \u2192</a>'
+    + '</div>';
+    target.appendChild(card);
+  }
+
+  // Save answers on every button click
+  document.addEventListener('click', function(e) {
+    // Save answers on every button click (keep for localStorage backup)
+    var btn = e.target.closest('button, [type="submit"], .pt-next-btn, .pt-submit');
+    if (!btn) return;
+    var byQ = _ptReadAnswersByQ();
+    if (Object.keys(byQ).length) localStorage.setItem('pt_quiz_answers_byq', JSON.stringify(byQ));
+  });
+
+  // Ptengine native events
+  ['pt-complete','pt-form-complete','pt-form-submit'].forEach(function(ev) {
+    document.addEventListener(ev, function() {
+      var byQ = _ptReadAnswersByQ();
+      if (Object.keys(byQ).length) localStorage.setItem('pt_quiz_answers_byq', JSON.stringify(byQ));
+      setTimeout(_ptInjectCard, 50);
+    });
+  });
+
+  // MutationObserver — watch childList AND attribute/style changes
+  // pt-form-complete-page stays in DOM and toggles visibility (not inserted/removed),
+  // so we must watch attributes too, not just child insertions.
+  var _ptObs = new MutationObserver(function() {
+    if (_ptFindInShadow(document, '#pt-recommend-root')) return;
+    var cp = _ptFindInShadow(document, 'pt-form-complete-page');
+    if (!cp) return;
+    var style = window.getComputedStyle(cp);
+    var isVisible = style.display !== 'none' && style.visibility !== 'hidden' && cp.offsetParent !== null;
+    if (isVisible && cp.querySelector('div')) {
+      _ptStartPolling();
+    }
+  });
+  _ptObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+
+}); // end fetchConfig`;
+
+  document.getElementById('codeOut').textContent = code;
+  window._generatedCode = code;
+}
+
+// ── Output toggle ──────────────────────────────────────────────
+function toggleCkDrop(dropId, trigId) {
+  var drop = document.getElementById(dropId);
+  var trig = document.getElementById(trigId);
+  var isOpen = drop.classList.toggle('open');
+  trig.classList.toggle('open', isOpen);
+  if (isOpen) {
+    // Close other open dropdowns
+    document.querySelectorAll('.ck-dropdown.open').forEach(function(d) {
+      if (d.id !== dropId) {
+        d.classList.remove('open');
+        var t = d.previousElementSibling;
+        if (t) t.classList.remove('open');
+      }
+    });
+  }
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.ck-wrap')) {
+    document.querySelectorAll('.ck-dropdown.open').forEach(function(d) {
+      d.classList.remove('open');
+      var t = d.previousElementSibling;
+      if (t) t.classList.remove('open');
+    });
+  }
+});
+
+function upCondValsChk(ri, ci, dropId) {
+  var drop = document.getElementById(dropId);
+  var checked = Array.from(drop.querySelectorAll('input[type=checkbox]:checked')).map(function(c){return c.value;});
+  rules[ri].conditions[ci].values = checked;
+  // Update trigger text
+  var parts = dropId.split('_');
+  var txtEl = document.getElementById('cktxt_' + parts[1] + '_' + parts[2]);
+  if (txtEl) {
+    if (checked.length) {
+      txtEl.textContent = checked.join(', ');
+      txtEl.classList.remove('placeholder');
+    } else {
+      txtEl.textContent = 'Select options…';
+      txtEl.classList.add('placeholder');
+    }
+  }
+  generate();
+}
+
+function toggleOutput() {
+  var body = document.getElementById('outputBody');
+  var chev = document.getElementById('outChev');
+  var open = body.classList.toggle('open');
+  chev.textContent = open ? '▲' : '▼';
+  chev.classList.toggle('open', open);
+}
+
+function copyCode() {
+  var code = window._generatedCode || '';
+  navigator.clipboard.writeText(code).then(function() {
+    var btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(function() { btn.textContent = 'Copy all'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── Util ───────────────────────────────────────────────────────
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Default rules (added after quiz loads so Q labels are available)
+function addDefaultRules() {
+  if (rules.length) return;
+  [
+    { conditions:[{qNum:1,values:['Wide Foot']},{qNum:2,values:['Flat feet / low arches','Not sure']},{qNum:4,values:['Better Arch Support','Stability While Walking']}], product:'wide-flat-arch',     reason:'Wide fit · flat arch support' },
+    { conditions:[{qNum:1,values:['Wide Foot']},{qNum:4,values:['Cushioning For Long Hours','Relief For Sensitive Feet','Easy On & Off']}],                              product:'wide-cushion',      reason:'Wide fit · extra cushioning' },
+    { conditions:[{qNum:1,values:['Wide Foot']}],                                                                                                                       product:'wide-flat-arch',    reason:'Optimised for wide feet' },
+    { conditions:[{qNum:1,values:['Narrow Foot']},{qNum:2,values:['High arches']}],                                                                                     product:'narrow-high',       reason:'Narrow fit · high arch' },
+    { conditions:[{qNum:1,values:['Narrow Foot']}],                                                                                                                      product:'narrow-high',       reason:'Optimised for narrow feet' },
+    { conditions:[{qNum:4,values:['Relief For Sensitive Feet','Easy On & Off']}],                                                                                        product:'sensitive-easy',    reason:'Comfort-first design' },
+    { conditions:[{qNum:4,values:['Stability While Walking','Better Arch Support']}],                                                                                    product:'cushioned',reason:'Stability & support' },
+    { conditions:[{qNum:2,values:['High arches']}],                                                                                                                      product:'narrow-high',       reason:'High arch support' },
+    { conditions:[],                                                                                                                                                      product:'cushioned',  reason:'Versatile everyday fit' },
+  ].forEach(addRule);
+}
+
+// Override fetchQuiz to add default rules after first load
+var _origFetchQuiz = fetchQuiz;
+fetchQuiz = function() {
+  var id = document.getElementById('assetId').value.trim();
+  if (!id) return;
+  var status = document.getElementById('fetchStatus');
+  status.className = 'fetch-status';
+  status.textContent = 'Loading…';
+  status.style.display = 'block';
+
+  fetch('https://comp.ptengine.com/assets/' + id + '/latest/config.json')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var pages = (d.model && d.model.contentPages) || [];
+      quizQuestions = [];
+      var qNum = 1;
+      pages.forEach(function(page) {
+        (page.pageItems || []).forEach(function(item) {
+          if (item.$concept === 'ChoiceQuestion') {
+            var choices = (item.textChoices || item.imageChoices || []).map(function(c) {
+              return c.value && typeof c.value === 'string' ? c.value : (c.name || '');
+            });
+            quizQuestions.push({ qNum: qNum, label: item.question || item.name, options: choices, id: item.$id });
+            qNum++;
+          }
+        });
+      });
+      renderQuizPreview();
+      addDefaultRules();
+      renderRules();
+      status.className = 'fetch-status ok';
+      status.textContent = '✓ Loaded ' + quizQuestions.length + ' questions';
+      generate();
+    })
+    .catch(function(e) {
+      status.className = 'fetch-status err';
+      status.textContent = '✗ Failed: ' + e.message;
+    });
+};
+</script>
+</body>
+</html>
